@@ -18,16 +18,6 @@ export const Navigation = ({ activeTab, onTabChange }: NavigationProps) => {
             
             <div className="hidden sm:flex space-x-1">
               <button
-                onClick={() => onTabChange("tool")}
-                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-                  activeTab === "tool"
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
-                }`}
-              >
-                Try the Tool
-              </button>
-              <button
                 onClick={() => onTabChange("research")}
                 className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
                   activeTab === "research"
@@ -36,6 +26,16 @@ export const Navigation = ({ activeTab, onTabChange }: NavigationProps) => {
                 }`}
               >
                 Research / Method
+              </button>
+              <button
+                onClick={() => onTabChange("tool")}
+                className={`px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+                  activeTab === "tool"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                }`}
+              >
+                Try the Tool
               </button>
             </div>
           </div>
@@ -59,16 +59,6 @@ export const Navigation = ({ activeTab, onTabChange }: NavigationProps) => {
         {/* Mobile tabs */}
         <div className="sm:hidden flex space-x-1 pb-3">
           <button
-            onClick={() => onTabChange("tool")}
-            className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
-              activeTab === "tool"
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground hover:bg-muted"
-            }`}
-          >
-            Tool
-          </button>
-          <button
             onClick={() => onTabChange("research")}
             className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
               activeTab === "research"
@@ -77,6 +67,16 @@ export const Navigation = ({ activeTab, onTabChange }: NavigationProps) => {
             }`}
           >
             Research
+          </button>
+          <button
+            onClick={() => onTabChange("tool")}
+            className={`flex-1 px-4 py-2 text-sm font-medium rounded-lg transition-colors ${
+              activeTab === "tool"
+                ? "bg-primary text-primary-foreground"
+                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+            }`}
+          >
+            Tool
           </button>
         </div>
       </div>
