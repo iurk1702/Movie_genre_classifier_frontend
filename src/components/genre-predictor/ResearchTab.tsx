@@ -1,6 +1,8 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Heatmap } from "./Heatmap";
 import { ResearchHero } from "./ResearchHero";
+import { Button } from "@/components/ui/button";
+import { ArrowRight } from "lucide-react";
 import {
   BASELINE_COMPARISON,
   GENRE_METRICS,
@@ -10,7 +12,11 @@ import {
   GENRE_CO_OCCURRENCE,
 } from "@/data/mockData";
 
-export const ResearchTab = () => {
+interface ResearchTabProps {
+  onSwitchToTool?: () => void;
+}
+
+export const ResearchTab = ({ onSwitchToTool }: ResearchTabProps) => {
   return (
     <>
       <ResearchHero />
@@ -316,6 +322,25 @@ export const ResearchTab = () => {
               </li>
             </ul>
           </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="text-center pb-16">
+        <div className="bg-primary/5 border border-primary/20 rounded-lg p-8 max-w-2xl mx-auto">
+          <h3 className="text-xl font-semibold text-foreground mb-3">
+            Ready to test it yourself?
+          </h3>
+          <p className="text-muted-foreground mb-6">
+            Try the interactive tool with your own dialogue samples
+          </p>
+          <Button 
+            onClick={onSwitchToTool}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground"
+          >
+            Try the Tool
+            <ArrowRight className="ml-2 h-4 w-4" />
+          </Button>
         </div>
       </section>
       </div>
