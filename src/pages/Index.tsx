@@ -5,7 +5,7 @@ import { ToolTab } from "@/components/genre-predictor/ToolTab";
 import { ResearchTab } from "@/components/genre-predictor/ResearchTab";
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState<"tool" | "research">("tool");
+  const [activeTab, setActiveTab] = useState<"tool" | "research">("research");
 
   return (
     <div className="min-h-screen bg-background">
