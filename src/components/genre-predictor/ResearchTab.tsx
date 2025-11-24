@@ -1,5 +1,6 @@
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Heatmap } from "./Heatmap";
+import { ResearchHero } from "./ResearchHero";
 import {
   BASELINE_COMPARISON,
   GENRE_METRICS,
@@ -11,7 +12,9 @@ import {
 
 export const ResearchTab = () => {
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
+    <>
+      <ResearchHero />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-16">
       {/* Section 1: Problem Framing */}
       <section>
         <h2 className="text-2xl font-semibold text-foreground mb-4">Problem Framing</h2>
@@ -315,6 +318,7 @@ export const ResearchTab = () => {
           </div>
         </div>
       </section>
-    </div>
+      </div>
+    </>
   );
 };

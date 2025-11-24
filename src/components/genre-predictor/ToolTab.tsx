@@ -1,7 +1,7 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import { AlertCircle, ChevronDown, ChevronUp } from "lucide-react";
+import { AlertCircle } from "lucide-react";
 import { EXAMPLE_DIALOGUES, MOCK_PREDICTION } from "@/data/mockData";
 import {
   Accordion,
@@ -13,11 +13,28 @@ import {
 export const ToolTab = () => {
   const [dialogue, setDialogue] = useState("");
   const [predictions, setPredictions] = useState<typeof MOCK_PREDICTION | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const resultsRef = useRef<HTMLDivElement>(null);
 
   const handlePredict = () => {
+    setIsLoading(true);
     // Mock prediction - in production, this would call an API
-    setPredictions(MOCK_PREDICTION);
+    setTimeout(() => {
+      setPredictions(MOCK_PREDICTION);
+      setIsLoading(false);
+    }, 500);
   };
+
+  useEffect(() => {
+    if (predictions && resultsRef.current) {
+      // Smooth scroll to results with offset for fixed nav
+      const yOffset = -80;
+      const element = resultsRef.current;
+      const y = element.getBoundingClientRect().top + window.pageYOffset + yOffset;
+      
+      window.scrollTo({ top: y, behavior: 'smooth' });
+    }
+  }, [predictions]);
 
   const loadExample = (example: string) => {
     setDialogue(example);
@@ -62,8 +79,12 @@ export const ToolTab = () => {
           </div>
 
           <div className="flex gap-3">
-            <Button onClick={handlePredict} disabled={!dialogue} className="bg-primary hover:bg-primary-hover">
-              Predict Genres
+            <Button 
+              onClick={handlePredict} 
+              disabled={!dialogue || isLoading} 
+              className="bg-primary hover:bg-primary-hover"
+            >
+              {isLoading ? "Analyzing..." : "Predict Genres"}
             </Button>
             <Button variant="outline" onClick={() => { setDialogue(""); setPredictions(null); }}>
               Clear
@@ -75,7 +96,12 @@ export const ToolTab = () => {
       {predictions && (
         <>
           {/* Section B: Predictions */}
-          <section>
+          <section ref={resultsRef} className="scroll-mt-20">
+            <div className="bg-accent-subtle border-l-4 border-accent rounded-lg p-4 mb-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <p className="text-sm font-medium text-accent">
+                ✓ Analysis complete — Results below
+              </p>
+            </div>
             <h2 className="text-2xl font-semibold text-foreground mb-4">Multi-Label Predictions</h2>
             <div className="bg-card border border-border rounded-lg p-6 space-y-4">
               <div className="flex items-center text-sm text-muted-foreground mb-4">
