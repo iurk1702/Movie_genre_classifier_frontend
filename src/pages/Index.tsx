@@ -11,7 +11,7 @@ const Index = () => {
     <div className="min-h-screen bg-background">
       <Navigation activeTab={activeTab} onTabChange={setActiveTab} />
       {activeTab === "tool" && <Hero />}
-      {activeTab === "tool" ? <ToolTab /> : <ResearchTab />}
+      {activeTab === "tool" ? <ToolTab /> : <ResearchTab onSwitchToTool={() => setActiveTab("tool")} />}
     </div>
   );
 };
