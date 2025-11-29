@@ -18,7 +18,7 @@ SARAH: You literally set the restaurant on fire.
 MIKE: Accidentally! The candles were too close to the—
 SARAH: (laughing despite herself) You're impossible.
 MIKE: But you love me anyway?
-SARAH: Unfortunately, yes.`,
+SARAH: Unfortunately, yes. I've been thinking about this for months, and I can't imagine my life without you. You make me a better person, and I want to spend the rest of my days making you happy. Please say yes.`,
 
   crimeThriller: `DETECTIVE: Where were you on the night of the 15th?
 SUSPECT: I already told you. Home. Alone.
@@ -26,7 +26,8 @@ DETECTIVE: Your phone records say otherwise.
 SUSPECT: (pause) What do you want from me?
 DETECTIVE: The truth. For once.
 SUSPECT: You can't handle the truth.
-DETECTIVE: Try me.`,
+DETECTIVE: Try me.
+SUSPECT: I killed him. He was coming after me. I had no choice. The man was dangerous and he threatened my family. I did what I had to do to protect them. Now I'm running from the law, but I don't regret it.`,
 
   scifiAction: `COMMANDER: We have incoming!
 PILOT: How many?
@@ -35,7 +36,8 @@ PILOT: What about the civilians?
 COMMANDER: We'll come back for them. That's an order.
 PILOT: I'm not leaving them behind.
 COMMANDER: You'll die trying to save them!
-PILOT: Then I die. Launch sequence initiated.`,
+PILOT: Then I die. Launch sequence initiated.
+COMMANDER: The spaceship is approaching. We need to activate the shields now! Captain, we're detecting an unknown vessel on an intercept course. Their weapons are charging. If we don't act immediately, we'll be destroyed. All hands to battle stations!`,
 };
 
 export const BASELINE_COMPARISON = [

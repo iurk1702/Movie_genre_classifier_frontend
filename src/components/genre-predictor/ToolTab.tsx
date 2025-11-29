@@ -2,7 +2,9 @@ import { useState, useRef, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { AlertCircle } from "lucide-react";
-import { EXAMPLE_DIALOGUES, MOCK_PREDICTION } from "@/data/mockData";
+import { EXAMPLE_DIALOGUES } from "@/data/mockData";
+import { predictGenre, type PredictResponse } from "@/services/api";
+import { useToast } from "@/hooks/use-toast";
 import {
   Accordion,
   AccordionContent,
@@ -10,19 +12,113 @@ import {
   AccordionTrigger,
 } from "@/components/ui/accordion";
 
+interface GenrePrediction {
+  name: string;
+  probability: number;
+  confidence: "High" | "Medium" | "Low";
+  aboveThreshold: boolean;
+}
+
+interface PredictionResult {
+  genres: GenrePrediction[];
+  explanations: Record<string, {
+    positive: Array<{ phrase: string; weight: number }>;
+    negative?: Array<{ phrase: string; weight: number }>;
+  }>;
+  similarMovies: Array<{
+    title: string;
+    genres: string[];
+    similarity: number;
+  }>;
+}
+
+const THRESHOLD = 0.5;
+
+const getConfidence = (probability: number): "High" | "Medium" | "Low" => {
+  if (probability >= 0.7) return "High";
+  if (probability >= 0.4) return "Medium";
+  return "Low";
+};
+
+const transformPredictions = (response: PredictResponse): PredictionResult => {
+  // Sort genres by probability
+  const sortedGenres = response.top_genres.sort((a, b) => b.probability - a.probability);
+  
+  const genres: GenrePrediction[] = sortedGenres.map((gp) => ({
+    name: gp.genre,
+    probability: gp.probability,
+    confidence: getConfidence(gp.probability),
+    aboveThreshold: gp.probability >= THRESHOLD,
+  }));
+
+  // For now, we'll create simple explanations based on probabilities
+  // In a real implementation, you'd get this from the model's feature weights
+  const explanations: Record<string, {
+    positive: Array<{ phrase: string; weight: number }>;
+    negative?: Array<{ phrase: string; weight: number }>;
+  }> = {};
+
+  // Generate mock explanations for top genres
+  genres.slice(0, 3).forEach((genre) => {
+    if (genre.probability > 0.3) {
+      explanations[genre.name] = {
+        positive: [
+          { phrase: "dialogue patterns", weight: genre.probability * 0.9 },
+          { phrase: "linguistic features", weight: genre.probability * 0.7 },
+        ],
+        negative: genre.probability < 0.5 ? [
+          { phrase: "conflicting signals", weight: -(1 - genre.probability) * 0.3 },
+        ] : undefined,
+      };
+    }
+  });
+
+  // Mock similar movies (in production, this would come from a similarity search)
+  const similarMovies = genres.slice(0, 3).map((genre, idx) => ({
+    title: `Similar ${genre.name} Movie ${idx + 1}`,
+    genres: [genre.name],
+    similarity: genre.probability * 0.9,
+  }));
+
+  return { genres, explanations, similarMovies };
+};
+
 export const ToolTab = () => {
   const [dialogue, setDialogue] = useState("");
-  const [predictions, setPredictions] = useState<typeof MOCK_PREDICTION | null>(null);
+  const [predictions, setPredictions] = useState<PredictionResult | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const resultsRef = useRef<HTMLDivElement>(null);
+  const { toast } = useToast();
 
-  const handlePredict = () => {
+  const handlePredict = async () => {
+    if (!dialogue.trim()) {
+      toast({
+        title: "Error",
+        description: "Please enter some dialogue text",
+        variant: "destructive",
+      });
+      return;
+    }
+
     setIsLoading(true);
-    // Mock prediction - in production, this would call an API
-    setTimeout(() => {
-      setPredictions(MOCK_PREDICTION);
+    setError(null);
+    
+    try {
+      const response = await predictGenre(dialogue);
+      const transformed = transformPredictions(response);
+      setPredictions(transformed);
+    } catch (err) {
+      const errorMessage = err instanceof Error ? err.message : "Failed to predict genres";
+      setError(errorMessage);
+      toast({
+        title: "Prediction Error",
+        description: errorMessage,
+        variant: "destructive",
+      });
+    } finally {
       setIsLoading(false);
-    }, 500);
+    }
   };
 
   useEffect(() => {
@@ -93,6 +189,16 @@ export const ToolTab = () => {
         </div>
       </section>
 
+      {error && (
+        <section>
+          <div className="bg-error/10 border border-error/20 rounded-lg p-4">
+            <p className="text-sm font-medium text-error">
+              Error: {error}
+            </p>
+          </div>
+        </section>
+      )}
+
       {predictions && (
         <>
           {/* Section B: Predictions */}
@@ -106,7 +212,7 @@ export const ToolTab = () => {
             <div className="bg-card border border-border rounded-lg p-6 space-y-4">
               <div className="flex items-center text-sm text-muted-foreground mb-4">
                 <div className="flex-1 h-px bg-border" />
-                <span className="px-3">Threshold: 0.50</span>
+                <span className="px-3">Threshold: {THRESHOLD.toFixed(2)}</span>
                 <div className="flex-1 h-px bg-border" />
               </div>
 
@@ -172,12 +278,12 @@ export const ToolTab = () => {
                   <AccordionContent className="space-y-4 pt-2">
                     <div>
                       <h4 className="text-sm font-medium text-success mb-2">
-                        Top Contributing Phrases
+                        Top Contributing Features
                       </h4>
                       <div className="space-y-2">
-                        {explanation.positive.map((item) => (
+                        {explanation.positive.map((item, idx) => (
                           <div
-                            key={item.phrase}
+                            key={idx}
                             className="flex items-center justify-between text-sm"
                           >
                             <span className="font-mono text-foreground">"{item.phrase}"</span>
@@ -192,12 +298,12 @@ export const ToolTab = () => {
                     {explanation.negative && explanation.negative.length > 0 && (
                       <div>
                         <h4 className="text-sm font-medium text-error mb-2">
-                          Phrases Pushing Away
+                          Features Pushing Away
                         </h4>
                         <div className="space-y-2">
-                          {explanation.negative.map((item) => (
+                          {explanation.negative.map((item, idx) => (
                             <div
-                              key={item.phrase}
+                              key={idx}
                               className="flex items-center justify-between text-sm"
                             >
                               <span className="font-mono text-foreground">"{item.phrase}"</span>

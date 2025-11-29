@@ -1,73 +1,152 @@
-# Welcome to your Lovable project
+# Genre Dialogue Lab
 
-## Project info
+Frontend application for the Movie Genre Classifier API. An interactive tool for predicting movie genres from dialogue text using Natural Language Processing.
 
-**URL**: https://lovable.dev/projects/47318941-3174-4f9e-a1be-580a483b920a
+## Features
 
-## How can I edit this code?
+- **Interactive Genre Prediction**: Enter dialogue text and get real-time genre predictions with confidence scores
+- **Research Dashboard**: Comprehensive analysis with dynamic charts, genre co-occurrence matrices, and model performance metrics
+- **Real-time API Integration**: Connected to FastAPI backend for live predictions
+- **Modern UI**: Built with React, TypeScript, and shadcn/ui components
+- **Responsive Design**: Works seamlessly on desktop and mobile devices
 
-There are several ways of editing your application.
+## Tech Stack
 
-**Use Lovable**
+- **React 18** with TypeScript
+- **Vite** for fast development and building
+- **shadcn/ui** for beautiful, accessible components
+- **Tailwind CSS** for styling
+- **Recharts** for data visualization
+- **React Query** for efficient data fetching
+- **React Router** for navigation
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/47318941-3174-4f9e-a1be-580a483b920a) and start prompting.
+## Getting Started
 
-Changes made via Lovable will be committed automatically to this repo.
+### Prerequisites
 
-**Use your preferred IDE**
+- Node.js 18+ and npm
+- Backend API running (see [backend repository](https://github.com/your-username/Movie_genre_classifier))
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+### Installation
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+1. **Clone the repository:**
+   ```bash
+   git clone <repository-url>
+   cd genre-dialogue-lab
+   ```
 
-Follow these steps:
+2. **Install dependencies:**
+   ```bash
+   npm install
+   ```
 
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+3. **Create environment file:**
+   ```bash
+   echo "VITE_API_BASE_URL=http://localhost:8000/api" > .env
+   ```
+   
+   For production, update this to your deployed backend URL:
+   ```
+   VITE_API_BASE_URL=https://your-backend.onrender.com/api
+   ```
 
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+4. **Start development server:**
+   ```bash
+   npm run dev
+   ```
 
-# Step 3: Install the necessary dependencies.
-npm i
+   The app will be available at `http://localhost:8080` (or the port shown in terminal)
 
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+## Project Structure
+
+```
+src/
+├── components/
+│   ├── genre-predictor/    # Main application components
+│   │   ├── ToolTab.tsx     # Genre prediction interface
+│   │   ├── ResearchTab.tsx # Research dashboard
+│   │   ├── Hero.tsx        # Landing page hero section
+│   │   ├── Navigation.tsx # Navigation component
+│   │   └── Heatmap.tsx     # Genre co-occurrence visualization
+│   └── ui/                  # shadcn/ui components
+├── services/
+│   └── api.ts              # API client for backend communication
+├── pages/
+│   ├── Index.tsx           # Main page with tab navigation
+│   └── NotFound.tsx        # 404 page
+├── data/
+│   └── mockData.ts         # Mock data (fallback for development)
+├── hooks/
+│   └── use-toast.ts       # Toast notification hook
+└── lib/
+    └── utils.ts            # Utility functions
 ```
 
-**Edit a file directly in GitHub**
+## API Integration
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+The frontend connects to the FastAPI backend. See `INTEGRATION.md` for detailed API documentation.
 
-**Use GitHub Codespaces**
+### Environment Variables
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- `VITE_API_BASE_URL` - Backend API base URL (default: `http://localhost:8000/api`)
 
-## What technologies are used for this project?
+### API Endpoints Used
 
-This project is built with:
+- `POST /api/predict` - Predict genres from dialogue
+- `GET /api/research/overview` - Project overview
+- `GET /api/research/genre-distribution` - Genre frequency data
+- `GET /api/research/genre-cooccurrence` - Genre co-occurrence matrix
+- `GET /api/research/model-performance` - Model performance metrics
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## Development
 
-## How can I deploy this project?
+- `npm run dev` - Start development server with hot reload
+- `npm run build` - Build for production
+- `npm run preview` - Preview production build locally
+- `npm run lint` - Run ESLint
 
-Simply open [Lovable](https://lovable.dev/projects/47318941-3174-4f9e-a1be-580a483b920a) and click on Share -> Publish.
+## Deployment
 
-## Can I connect a custom domain to my Lovable project?
+### Deploy to Vercel
 
-Yes, you can!
+1. Push code to GitHub
+2. Import project on [Vercel](https://vercel.com)
+3. Set environment variable: `VITE_API_BASE_URL` = your backend URL
+4. Deploy
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+The build will automatically run and deploy.
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+### Build for Production
+
+```bash
+npm run build
+```
+
+The `dist/` folder contains the production build ready for deployment.
+
+## Features Overview
+
+### Tool Tab
+- Text input for dialogue entry
+- Example dialogues for quick testing
+- Real-time genre predictions with probability scores
+- Top genres visualization
+- Confidence indicators
+
+### Research Tab
+- Project overview and methodology
+- Genre frequency distribution charts
+- Genre co-occurrence heatmaps
+- Model performance metrics
+- Per-genre performance analysis
+- Word frequency analysis
+
+## License
+
+MIT License - see LICENSE file for details
+
+## Acknowledgments
+
+- Backend API: [Movie Genre Classifier](https://github.com/your-username/Movie_genre_classifier)
+- UI Components: [shadcn/ui](https://ui.shadcn.com/)
+- Data Visualization: [Recharts](https://recharts.org/)

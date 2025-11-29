@@ -1,15 +1,24 @@
+import { useEffect, useState } from "react";
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from "recharts";
 import { Heatmap } from "./Heatmap";
 import { ResearchHero } from "./ResearchHero";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import {
+  getResearchOverview,
+  getGenreDistribution,
+  getGenreCooccurrence,
+  getModelPerformance,
+  type ResearchOverview,
+  type GenreDistributionData,
+  type GenreCooccurrenceData,
+  type ModelPerformanceData,
+} from "@/services/api";
 import {
   BASELINE_COMPARISON,
-  GENRE_METRICS,
   FAILURE_CASES,
   DATASET_STATS,
-  LABEL_FREQUENCY,
-  GENRE_CO_OCCURRENCE,
 } from "@/data/mockData";
 
 interface ResearchTabProps {
@@ -17,6 +26,103 @@ interface ResearchTabProps {
 }
 
 export const ResearchTab = ({ onSwitchToTool }: ResearchTabProps) => {
+  const [overview, setOverview] = useState<ResearchOverview | null>(null);
+  const [genreDistribution, setGenreDistribution] = useState<GenreDistributionData | null>(null);
+  const [genreCooccurrence, setGenreCooccurrence] = useState<GenreCooccurrenceData | null>(null);
+  const [modelPerformance, setModelPerformance] = useState<ModelPerformanceData | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+  const { toast } = useToast();
+
+  useEffect(() => {
+    const loadData = async () => {
+      setIsLoading(true);
+      try {
+        const [overviewData, distributionData, cooccurrenceData, performanceData] = await Promise.all([
+          getResearchOverview().catch(() => null),
+          getGenreDistribution().catch(() => null),
+          getGenreCooccurrence().catch(() => null),
+          getModelPerformance().catch(() => null),
+        ]);
+
+        if (overviewData) setOverview(overviewData);
+        if (distributionData) setGenreDistribution(distributionData);
+        if (cooccurrenceData) setGenreCooccurrence(cooccurrenceData);
+        if (performanceData) setModelPerformance(performanceData);
+      } catch (error) {
+        toast({
+          title: "Error loading research data",
+          description: error instanceof Error ? error.message : "Failed to load data",
+          variant: "destructive",
+        });
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    loadData();
+  }, [toast]);
+
+  // Transform genre distribution data for chart
+  const labelFrequency = genreDistribution
+    ? genreDistribution.genres.map((genre, idx) => ({
+        genre,
+        count: genreDistribution.counts[idx],
+      }))
+    : [];
+
+  // Transform genre co-occurrence for heatmap
+  // Use matrix format if available, otherwise fall back to genre_pairs
+  const genreCooccurrenceData = genreCooccurrence && genreCooccurrence.matrix && genreCooccurrence.genres
+    ? genreCooccurrence.genres.map((genre, idx) => {
+        const row: Record<string, number> = { genre };
+        genreCooccurrence.genres!.forEach((otherGenre, otherIdx) => {
+          row[otherGenre] = genreCooccurrence.matrix![idx][otherIdx];
+        });
+        return row;
+      })
+    : genreCooccurrence && genreCooccurrence.genre_pairs
+    ? (() => {
+        // Fallback: extract unique genres from genre_pairs
+        const uniqueGenres = Array.from(new Set(genreCooccurrence.genre_pairs.flat()));
+        return uniqueGenres.map((genre) => {
+          const row: Record<string, number> = { genre };
+          uniqueGenres.forEach((otherGenre) => {
+            const pairIndex = genreCooccurrence!.genre_pairs.findIndex(
+              (pair) => 
+                (pair[0] === genre && pair[1] === otherGenre) ||
+                (pair[0] === otherGenre && pair[1] === genre)
+            );
+            row[otherGenre] = pairIndex >= 0 
+              ? (genreCooccurrence!.counts[pairIndex] || 0) 
+              : genre === otherGenre ? 100 : 0;
+          });
+          return row;
+        });
+      })()
+    : [];
+
+  // Transform model performance metrics
+  const genreMetrics = modelPerformance?.per_genre_metrics
+    ? Object.entries(modelPerformance.per_genre_metrics)
+        .map(([genre, metrics]) => ({
+          genre,
+          prAuc: metrics.f1 || metrics.precision || 0,
+          support: metrics.support || 0,
+        }))
+        .sort((a, b) => b.prAuc - a.prAuc)
+    : [];
+
+  if (isLoading) {
+    return (
+      <>
+        <ResearchHero />
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 flex items-center justify-center">
+          <Loader2 className="h-8 w-8 animate-spin text-primary" />
+        </div>
+      </>
+    );
+  }
+
   return (
     <>
       <ResearchHero />
@@ -66,34 +172,40 @@ export const ResearchTab = ({ onSwitchToTool }: ResearchTabProps) => {
             <div className="text-sm text-muted-foreground">Utterances</div>
           </div>
           <div className="bg-card border border-border rounded-lg p-6">
-            <div className="text-3xl font-semibold text-primary mb-1">{DATASET_STATS.genres}</div>
+            <div className="text-3xl font-semibold text-primary mb-1">
+              {genreDistribution?.genres.length || DATASET_STATS.genres}
+            </div>
             <div className="text-sm text-muted-foreground">Unique Genres</div>
           </div>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6">
           <h3 className="text-lg font-medium text-foreground mb-4">Label Frequency (Long-Tail)</h3>
-          <ResponsiveContainer width="100%" height={300}>
-            <BarChart data={LABEL_FREQUENCY}>
-              <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
-              <XAxis
-                dataKey="genre"
-                tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
-                angle={-45}
-                textAnchor="end"
-                height={80}
-              />
-              <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
-              <Tooltip
-                contentStyle={{
-                  backgroundColor: "hsl(var(--card))",
-                  border: "1px solid hsl(var(--border))",
-                  borderRadius: "0.5rem",
-                }}
-              />
-              <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          {labelFrequency.length > 0 ? (
+            <ResponsiveContainer width="100%" height={300}>
+              <BarChart data={labelFrequency}>
+                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" />
+                <XAxis
+                  dataKey="genre"
+                  tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }}
+                  angle={-45}
+                  textAnchor="end"
+                  height={80}
+                />
+                <YAxis tick={{ fill: "hsl(var(--muted-foreground))", fontSize: 12 }} />
+                <Tooltip
+                  contentStyle={{
+                    backgroundColor: "hsl(var(--card))",
+                    border: "1px solid hsl(var(--border))",
+                    borderRadius: "0.5rem",
+                  }}
+                />
+                <Bar dataKey="count" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} />
+              </BarChart>
+            </ResponsiveContainer>
+          ) : (
+            <p className="text-muted-foreground">Data not available</p>
+          )}
         </div>
       </section>
 
@@ -136,43 +248,51 @@ export const ResearchTab = ({ onSwitchToTool }: ResearchTabProps) => {
         </h2>
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <div className="bg-card border border-border rounded-lg p-6">
-            <div className="text-sm text-muted-foreground mb-2">Micro-F1</div>
-            <div className="text-4xl font-semibold text-foreground mb-2">0.64</div>
+            <div className="text-sm text-muted-foreground mb-2">F1 Score</div>
+            <div className="text-4xl font-semibold text-foreground mb-2">
+              {modelPerformance?.f1_score?.toFixed(2) || "N/A"}
+            </div>
             <div className="text-sm text-muted-foreground">
-              Aggregates per-instance predictions (favors frequent genres)
+              Overall model performance metric
             </div>
           </div>
           <div className="bg-card border border-border rounded-lg p-6">
-            <div className="text-sm text-muted-foreground mb-2">Macro-F1</div>
-            <div className="text-4xl font-semibold text-foreground mb-2">0.42</div>
+            <div className="text-sm text-muted-foreground mb-2">Precision</div>
+            <div className="text-4xl font-semibold text-foreground mb-2">
+              {modelPerformance?.precision?.toFixed(2) || "N/A"}
+            </div>
             <div className="text-sm text-muted-foreground">
-              Averages per-genre performance (treats all genres equally)
+              Accuracy of positive predictions
             </div>
           </div>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-6 mb-6">
-          <h3 className="text-lg font-medium text-foreground mb-4">Per-Genre PR-AUC (Top 8)</h3>
-          <div className="overflow-x-auto">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="border-b border-border">
-                  <th className="text-left p-3 font-medium text-foreground">Genre</th>
-                  <th className="text-center p-3 font-medium text-foreground">PR-AUC</th>
-                  <th className="text-center p-3 font-medium text-foreground">Support</th>
-                </tr>
-              </thead>
-              <tbody>
-                {GENRE_METRICS.map((row) => (
-                  <tr key={row.genre} className="border-b border-border last:border-0">
-                    <td className="p-3 font-medium text-foreground">{row.genre}</td>
-                    <td className="p-3 text-center text-foreground">{row.prAuc.toFixed(2)}</td>
-                    <td className="p-3 text-center text-muted-foreground">{row.support}</td>
+          <h3 className="text-lg font-medium text-foreground mb-4">Per-Genre F1 Scores (Top 8)</h3>
+          {genreMetrics.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border">
+                    <th className="text-left p-3 font-medium text-foreground">Genre</th>
+                    <th className="text-center p-3 font-medium text-foreground">F1 Score</th>
+                    <th className="text-center p-3 font-medium text-foreground">Support</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody>
+                  {genreMetrics.slice(0, 8).map((row) => (
+                    <tr key={row.genre} className="border-b border-border last:border-0">
+                      <td className="p-3 font-medium text-foreground">{row.genre}</td>
+                      <td className="p-3 text-center text-foreground">{row.prAuc.toFixed(2)}</td>
+                      <td className="p-3 text-center text-muted-foreground">{row.support}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          ) : (
+            <p className="text-muted-foreground">Performance data not available</p>
+          )}
         </div>
 
         <p className="text-sm text-muted-foreground leading-relaxed">
@@ -189,15 +309,41 @@ export const ResearchTab = ({ onSwitchToTool }: ResearchTabProps) => {
         <div className="grid md:grid-cols-2 gap-6 mb-8">
           <div className="bg-card border border-border rounded-lg p-6">
             <h3 className="text-base font-medium text-foreground mb-4">
-              True Co-Occurrence
+              True Co-Occurrence (Counts)
             </h3>
-            <Heatmap data={GENRE_CO_OCCURRENCE} size="small" />
+            {genreCooccurrenceData.length > 0 ? (
+              <Heatmap data={genreCooccurrenceData} size="small" />
+            ) : (
+              <p className="text-muted-foreground text-sm">Co-occurrence data not available</p>
+            )}
+            <p className="text-xs text-muted-foreground mt-3">
+              Shows how often genres appear together in the dataset
+            </p>
           </div>
           <div className="bg-card border border-border rounded-lg p-6">
             <h3 className="text-base font-medium text-foreground mb-4">
-              Predicted vs True (Miss Overlap)
+              Genre Relationships (Normalized)
             </h3>
-            <Heatmap data={GENRE_CO_OCCURRENCE} size="small" />
+            {genreCooccurrence && genreCooccurrence.matrix && genreCooccurrence.genres ? (
+              (() => {
+                // Create normalized version (percentages) for better visualization
+                const normalizedData = genreCooccurrence.genres.map((genre, idx) => {
+                  const row: Record<string, number> = { genre };
+                  const maxValue = Math.max(...genreCooccurrence.matrix![idx]);
+                  genreCooccurrence.genres!.forEach((otherGenre, otherIdx) => {
+                    const value = genreCooccurrence.matrix![idx][otherIdx];
+                    // Normalize to 0-100 scale for better visualization
+                    row[otherGenre] = maxValue > 0 ? Math.round((value / maxValue) * 100) : 0;
+                  });
+                  return row;
+                });
+                return <Heatmap data={normalizedData} size="small" />;
+              })()
+            ) : genreCooccurrenceData.length > 0 ? (
+              <Heatmap data={genreCooccurrenceData} size="small" />
+            ) : (
+              <p className="text-muted-foreground text-sm">Data not available</p>
+            )}
             <p className="text-xs text-muted-foreground mt-3">
               Model struggles most where true overlap is high (Thriller/Crime, Action/Thriller)
             </p>
